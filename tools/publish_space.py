@@ -504,7 +504,20 @@ def main(argv: Sequence[str] | None = None) -> int:
                                                   space_index=str(CONTROLLER_DIR / "szl-bench-suite.index.html"))
                     context = controller.hub_preflight(hub_args, run_root / "hub-downloads")
                     advertised_url = _live_url(context.api.space_info(repo_id=TARGET))
-                    if advertised_url.rstrip("/") != controller.SPACE_URL.rstrip("/"):
+                    # A Space that drifted off the reviewed static configuration
+                    # advertises the container host. When this publication carries
+                    # the reviewed README that restores sdk: static, tolerate the
+                    # pre-conversion host: the publication commit converts the
+                    # Space back, and publish_and_witness re-verifies the static
+                    # host, RUNNING stage, and public bytes before success is
+                    # reported. Any other host mismatch still fails closed before
+                    # a commit is attempted.
+                    restoring_static_sdk = (
+                        context.current_sdk != "static"
+                        and context.readme_bytes is not None
+                        and controller.validate_static_space_readme(context.readme_bytes).get("sdk") == "static"
+                    )
+                    if advertised_url.rstrip("/") != controller.SPACE_URL.rstrip("/") and not restoring_static_sdk:
                         raise controller.BenchError("hub_auth", "provider host differs from the reviewed controller's static host", controller.EXIT_HUB_AUTH)
                     if (context.readme_bytes != files["README.md"]
                             or controller.finalize_space_index(context.index_template_bytes, files["results.json"]) != files["index.html"]
