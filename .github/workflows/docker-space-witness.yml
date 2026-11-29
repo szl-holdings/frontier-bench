@@ -1,0 +1,36 @@
+name: Verify Docker Space artifacts
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  witness:
+    if: github.repository == 'szl-holdings/frontier-bench' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - name: Reconstruct the three pinned receipt chains, then check the public Docker Space
+        env:
+          SZL_BENCH_RECEIPT_HMAC_KEY_HEX: ${{ secrets.SZL_BENCH_RECEIPT_HMAC_KEY_HEX }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          bundle="$RUNNER_TEMP/bench-audit/bundle"
+          python -I -B deploy/bench-plane/finish_bench_plane.py \
+            --audit-only --target local --workdir "$RUNNER_TEMP/bench-audit" \
+            --space-readme deploy/bench-plane/szl-bench-suite.README.md \
+            --space-index deploy/bench-plane/szl-bench-suite.index.html \
+            --export-space-bundle "$bundle"
+          python -I -B tools/verify_docker_space.py --bundle-dir "$bundle" | tee "$RUNNER_TEMP/docker-witness.json"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: bench-space-docker-witness-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/docker-witness.json
+          if-no-files-found: error
+          retention-days: 30
