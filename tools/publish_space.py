@@ -270,8 +270,8 @@ def _token_can_write_target(access_token: Any) -> bool:
         permissions = entry.get("permissions") if isinstance(entry, dict) else None
         if not isinstance(entity, dict) or not isinstance(permissions, list) or "repo.write" not in permissions:
             continue
-        kind, name = str(entity.get("type", "")).lower(), str(entity.get("name", "")).lower()
-        if (kind == "org" and name == TARGET_ORG.lower()) or (kind == "space" and name == TARGET.lower()):
+        kind, name = str(entity.get("type", "")).lower(), str(entity.get("name", ""))
+        if (kind == "org" and name.lower() == TARGET_ORG.lower()) or (kind == "space" and name.lower() == TARGET.lower()):
             return True
     return False
 
