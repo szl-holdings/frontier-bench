@@ -383,3 +383,25 @@ policy and resource-group checks is selected. Both publication and the scheduled
 canary receive that candidate; job outputs contain only its secret label. Missing
 or rejected candidates fail closed, including when the public bundle is unchanged.
 No token value is copied to logs, outputs, persistent files or other repositories.
+
+## Check the Docker-hosted public artifacts
+
+The `Verify Docker Space artifacts` manual workflow on main reconstructs the
+benchmark bundle from the three pinned receipt chains. It then checks the Hub
+and runtime revisions before and after fetching the index, results and three
+vendored assets from the public Docker host. Each artifact must match both the
+reviewed export and the immutable Hub file byte for byte. The Docker card,
+nginx config and Dockerfile have separate reviewed hash pins. The witness
+records any live revision header and rejects a conflicting one. An absent
+header leaves transport attribution limited to matching bytes and the
+provider-reported revision.
+
+Run the same check locally after exporting the bundle with the audit-only
+controller. `python -I -B tools/verify_docker_space.py --bundle-dir PATH`
+re-admits receipts and emits the hashes, source revisions, count and data
+state. The reviewed Docker baseline is
+`efa4602c766c93be957c08bf9ffac5fb4d731643`. A head or wrapper change requires
+review before updating the pin. The floating nginx base leaves the deployed
+image digest unverified. This read-only workflow supplies no Space token,
+launches no workloads and does not grant the static publisher Docker write
+authority.
