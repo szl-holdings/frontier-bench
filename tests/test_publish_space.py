@@ -53,7 +53,7 @@ class PublisherTests(unittest.TestCase):
                                                           phase="test", exit_code=1)
         self.write_bundle()
         self.context = SimpleNamespace(readme_bytes=self.readme, index_template_bytes=self.template,
-                                       static_asset_bytes=dict(self.assets),
+                                       static_asset_bytes=dict(self.assets), current_sdk="static",
                                        api=SimpleNamespace(space_info=Mock(return_value=SimpleNamespace(host=controller.SPACE_URL))))
 
     def write_bundle(self) -> None:
@@ -352,6 +352,27 @@ class PublisherTests(unittest.TestCase):
         self.assertNotEqual(code, 0)
         self.assertEqual(report["remote_mutation"], "NOT_ATTEMPTED")
         preflight.assert_called_once()
+        publish.assert_not_called()
+
+    def test_sdk_drift_self_heals_through_the_reviewed_static_readme(self) -> None:
+        self.context.current_sdk = "docker"
+        self.context.api.space_info.return_value = SimpleNamespace(
+            host="https://szlholdings-szl-bench-suite.hf.space"
+        )
+        code, report, _, preflight, publish = self.invoke()
+        self.assertEqual(code, 0)
+        publish.assert_called_once()
+        self.assertEqual(report["remote_mutation"], "COMMIT_WITNESSED")
+
+    def test_sdk_drift_without_the_reviewed_readme_still_fails_closed(self) -> None:
+        self.context.current_sdk = "docker"
+        self.context.readme_bytes = None
+        self.context.api.space_info.return_value = SimpleNamespace(
+            host="https://szlholdings-szl-bench-suite.hf.space"
+        )
+        code, report, _, preflight, publish = self.invoke()
+        self.assertNotEqual(code, 0)
+        self.assertEqual(report["remote_mutation"], "NOT_ATTEMPTED")
         publish.assert_not_called()
 
     def test_provider_failure_preserves_compensation_detail(self) -> None:
