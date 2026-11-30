@@ -95,7 +95,7 @@ HF_STATIC_INDEX_INJECTION_SUFFIX = b"};</script>"
 HF_STATIC_CREATOR_USER_ID = "69ec7d565e5561c3b16baba8"
 MAX_HF_STATIC_INDEX_INJECTION_BYTES = 512
 # Updated deliberately whenever either reviewed publication asset changes.
-SPACE_README_SHA256 = "4e51d9baecb000e7839cf8a677b89b3c15f2f1ab31e2114f03eec0a384bc7727"
+SPACE_README_SHA256 = "562ae07fcdd23f9f7dae0d73098ff5ecc6b162cc2c95dbd3e70c634b195d2ebd"
 SPACE_INDEX_TEMPLATE_SHA256 = "f9fe538f32f5e39481dcc96bd621cb377c7b4284889bad4cadecf2285af0e181"
 # SZL KANCHAY v1.3.0 (founder direction) files served beside index.html. They
 # are byte-for-byte copies of the szl-holdings/szl-brand kanchay/ vendor bundle
