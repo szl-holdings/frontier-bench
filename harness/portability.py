@@ -102,10 +102,16 @@ def probe_machine() -> dict:
     }
     try:
         import psutil
-
-        machine["ram_gb"] = round(psutil.virtual_memory().total / (1024 ** 3), 1)
-    except Exception:
-        pass
+    except ImportError:
+        # psutil not installed: UNAVAILABLE is the honest measured answer.
+        machine["ram_gb"] = UNAVAILABLE
+    else:
+        try:
+            machine["ram_gb"] = round(psutil.virtual_memory().total / (1024 ** 3), 1)
+        except Exception:
+            # Measurement failed (permissions, partial /proc): report the
+            # honest UNAVAILABLE value, never an invented number.
+            machine["ram_gb"] = UNAVAILABLE
     return machine
 
 
