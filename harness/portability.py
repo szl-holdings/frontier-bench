@@ -123,17 +123,17 @@ def _validate_machine(machine: dict) -> None:
         raise ValueError(f"machine missing required keys: {missing}")
     if unknown:
         raise ValueError(f"machine carries unknown keys: {unknown}")
-    for key in MACHINE_KEYS:
+    for key in ("cpu", "gpu"):
         if not isinstance(machine[key], str) or not machine[key]:
             raise ValueError(f"machine field {key!r} must be a non-empty string (or {UNAVAILABLE!r})")
     ram = machine["ram_gb"]
-    if ram != UNAVAILABLE:
-        try:
-            ram_value = float(ram)
-        except (TypeError, ValueError):
-            raise ValueError("machine ram_gb must be a number or UNAVAILABLE") from None
-        if not math.isfinite(ram_value) or ram_value < 0:
-            raise ValueError("machine ram_gb must be finite and >= 0")
+    if isinstance(ram, str):
+        if ram != UNAVAILABLE:
+            raise ValueError(f"machine ram_gb must be a number or {UNAVAILABLE!r}")
+    elif isinstance(ram, bool) or not isinstance(ram, (int, float)):
+        raise ValueError(f"machine ram_gb must be a number or {UNAVAILABLE!r}")
+    elif not math.isfinite(ram) or ram < 0:
+        raise ValueError("machine ram_gb must be finite and >= 0")
 
 
 def _validate_engine_names(reference_engine, candidate_engine) -> None:
