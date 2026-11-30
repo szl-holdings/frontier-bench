@@ -26,6 +26,14 @@ Inspect admitted engine, retrieval and quantization evidence in one static surfa
 - The page runs no benchmarks. Demos, fixtures and in-memory harness output are not measurements.
 - Controller HMACs authenticate operator assertions. The public page has no shared key or independently verifiable signature.
 
+## Governance stamp
+
+Governed static surface, published from [szl-holdings/frontier-bench](https://github.com/szl-holdings/frontier-bench).
+Provenance: every displayed row is admitted by the bench planes' receipt-admission
+and provenance checks (frontier-bench, retrieval-bench, quant-curve). The page
+itself performs no benchmark execution and claims no independent runtime witness;
+measured-truth receipts and controls live in the canonical repositories.
+
 ## License and attribution
 
 Space code and documentation follow the canonical source's [Apache License 2.0](https://github.com/szl-holdings/frontier-bench/blob/a7b89eeb1c9aca5cae2cd046ec684c3f05f8c355/LICENSE). Bundled SZL KANCHAY brand assets carry **CC BY 4.0**, as recorded in [`szl/SOURCE.json`](./szl/SOURCE.json). This card does not assign a license to external workload inputs, datasets, or receipt artifacts.
