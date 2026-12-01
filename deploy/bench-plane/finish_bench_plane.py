@@ -99,12 +99,12 @@ SPACE_README_SHA256 = "562ae07fcdd23f9f7dae0d73098ff5ecc6b162cc2c95dbd3e70c634b1
 SPACE_INDEX_TEMPLATE_SHA256 = "f9fe538f32f5e39481dcc96bd621cb377c7b4284889bad4cadecf2285af0e181"
 # SZL KANCHAY v1.3.0 (founder direction) files served beside index.html. They
 # are byte-for-byte copies of the szl-holdings/szl-brand kanchay/ vendor bundle
-# at source 27d12e77fc0f9f1a0e5fae8b34adf2380d51d070 (digests from its SOURCE.json), vendored under
+# at source 90b1048c920ee54c35aa85cce96f9f4e06e85839 (digests from its SOURCE.json), vendored under
 # deploy/bench-plane/szl/ and published at the same relative paths. Presentation
 # only: they carry no data or evidence. No webfonts: the system uses font stacks.
 SPACE_STATIC_ASSETS: Mapping[str, str] = {
-    "szl/SOURCE.json": "967a77235227f1d75852fb61873e46336e67403cbc0e7e12b141e31c83fbd93d",
-    "szl/szl-design-system.css": "da310be5cbe23dfc4054d1bb07e5b37e1a62a510e43902171e217af5c1ff0ec7",
+    "szl/SOURCE.json": "b243c96a93ab5b78e8093ae08e098ce051c8f61b6e45b90a9ebdce32fba36924",
+    "szl/szl-design-system.css": "fc1706e3cc3cab6027317d108f1d6fe5b6e3bdddfee483f04e44f3b078f7f89a",
     "szl/logos/szl_favicon.svg": "4b154f0de21f71b111bde98bc564ddeef082d888d44f0b50b5a5247e3badf190",
 }
 SPACE_CORE_FILES: tuple[str, ...] = ("README.md", "index.html", "results.json")
