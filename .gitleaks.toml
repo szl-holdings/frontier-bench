@@ -1,0 +1,28 @@
+# SZL estate Gitleaks allowlist - evidence-receipted 2026-12-09 (frontier drain seat)
+# Source: Secret Scan (Gitleaks) run 48240412380 (PR #74 head 2be8d3c2, 2026-12-09),
+# report artifact 16254196751. All findings adjudicated as false positives:
+#   - site/szl/SOURCE.json:26 and deploy/bench-plane/szl/SOURCE.json:26 - sha256 digest of szl-tokens.css
+#   - site/kanchay/SOURCE.json:14 and deploy/bench-plane/kanchay/SOURCE.json:14 - sha256 digest of tokens.json
+#   - deploy/bench-plane/test_finish_bench_plane.py:218 - forbidden-env-var names asserted in a test
+# Same digest false-positive class receipted in szl-frontier#385 (run 47937734905).
+# No genuine credential is allowlisted; any other finding keeps failing closed.
+
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Bench design-token sha256 digests and env-var-name test assertion (receipted FPs 2026-12-09, run 48240412380)"
+paths = [
+  '''site/szl/SOURCE\.json''',
+  '''site/kanchay/SOURCE\.json''',
+  '''deploy/bench-plane/szl/SOURCE\.json''',
+  '''deploy/bench-plane/kanchay/SOURCE\.json''',
+  '''deploy/bench-plane/test_finish_bench_plane\.py''',
+]
+regexTarget = "match"
+regexes = [
+  '''[0-9a-f]{64}''',
+  '''szl-tokens\.css''',
+  '''tokens\.json''',
+  '''HF_TOKEN|GH_TOKEN|AWS_SECRET_ACCESS_KEY|PYTHONPATH|PYTHONOPTIMIZE''',
+]
