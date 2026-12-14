@@ -17,6 +17,10 @@ A receipt-gated benchmark harness and public evidence surface for the SZL stack,
 
 **Current public state: EMPTY_HONEST.** No measured rows are admitted on the engine, retrieval, or quantization planes, and no dedicated measurement node is provisioned.
 
+## Scope and data boundary
+
+The repository is a receipt-gated benchmark harness and public evidence surface for the SZL stack, including szl-forge. The excerpt does not state whether it is non-clinical or whether it accepts PHI or patient data; these properties are UNKNOWN.
+
 ## What this is
 
 The harness that engine, retrieval, and quantization claims must pass through before they are published. A measured number appears here only after its receipt is admitted, and it carries the machine, the date, and the method. Until then the surface shows an honest empty state. This repository makes no performance claim of its own.
@@ -59,6 +63,15 @@ write access.
 
 For an explicitly read-only deployment check, first export the reviewed bundle as
 described in the operations guide, then run:
+
+## What this is NOT
+
+- It makes no performance claim of its own.
+- It currently admits no measured rows on the engine, retrieval, or quantization planes, and no dedicated measurement node is provisioned.
+- Its receipt HMAC authenticates an operator assertion; no independent hardware witness is claimed.
+- It does not render unverifiable results; they appear as absent.
+- It does not claim TTFT for non-streaming runs.
+- Its metadata canary does not attempt a write or guarantee that authorization will remain valid later.
 
 ```bash
 python -I -B tools/publish_space.py --bundle-dir /path/to/audit/bundle --verify-only
