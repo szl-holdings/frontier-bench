@@ -97,6 +97,48 @@ else
   printf 'FAIL %-34s dual-anchor rule missing or a MEASURED row claims third-party data\n' T14-contract-guards; fail=$((fail+1))
 fi
 
+# ---------------------------------------------------------------------------
+# Round 2 (2026-12-26): cases that exist because an external audit of v1 named
+# them. Each one was a real false-pass in the shipped script, not a hypothetical.
+# ---------------------------------------------------------------------------
+
+# T15 a JSON object with no rows is not an empty pass
+printf '{}' > "$TMP/t15.json"
+rc=$(run "$TMP/t15.json" "$TMP/t15"); check T15-no-rows-object 1 "$rc" "no .rows array" "$TMP/t15"
+
+# T16 an empty rows array is refused too
+printf '{"rows":[]}' > "$TMP/t16.json"
+rc=$(run "$TMP/t16.json" "$TMP/t16"); check T16-empty-rows-array 1 "$rc" "no .rows array" "$TMP/t16"
+
+# T17 a string is not a measurement. jq orders strings above numbers, so this used to WIN max_by
+# and take the #1 seat without ever being a number.
+jq '.rows[0].value="zzz"' "$CANON" > "$TMP/t17.json"
+rc=$(run "$TMP/t17.json" "$TMP/t17"); check T17-non-numeric-value 1 "$rc" "non-numeric value" "$TMP/t17"
+
+# T18 the threshold must be applied to the real delta, not to a value pre-rounded to 2dp.
+# 78.8 -> 83.804 is a true 5.004 move: v1 printed 5.00 and passed it.
+jq '.rows |= map(if .id=="deepseek-20261225" then .value=83.804 else . end)' "$CANON" > "$TMP/t18.json"
+rc=$(run "$TMP/t18.json" "$TMP/t18"); check T18-drift-5.004-fires 2 "$rc" "RE-ANCHOR RECOMMENDATION REQUIRED" "$TMP/t18"
+
+# T19 a staircase: two steps of 4.0 with an 8.0 net move. v1 measured consecutive steps only and
+# passed it; the contract says drift across two dated sweeps, so the net move must fire.
+jq '.rows |= map(if .id=="deepseek-20261221" then .value=74.8 else . end)
+    | .rows += [{"id":"deepseek-20261218","model":"DeepSeek V4.1 Flash 1214","board":"benchlm-open-weight","metric":"overall","value":70.8,"evidence_status":"Supported","range_low":69.86,"range_high":87.78,"as_of":"2026-12-18","sweep_id":"TEST","churn_flag":false,"provenance_url":"https://benchlm.ai/best/open-source","label":"REPORTED"}]' \
+  "$CANON" > "$TMP/t19.json"
+rc=$(run "$TMP/t19.json" "$TMP/t19"); check T19-staircase-net-drift 2 "$rc" "NET 2026-12-18->2026-12-25 delta=8.00" "$TMP/t19"
+
+# T20 a seat that changed hands in the MIDDLE of the series and was held to the end. v1 compared only
+# the newest two dates, so the undeclared change at 12-21 was invisible.
+jq '.rows |= map(if .id=="ergo-20261225" then .value=79.5 else . end)
+    | .rows += [{"id":"deepseek-20261218","model":"DeepSeek V4.1 Flash 1214","board":"benchlm-open-weight","metric":"overall","value":78.0,"evidence_status":"Supported","range_low":69.86,"range_high":87.78,"as_of":"2026-12-18","sweep_id":"TEST","churn_flag":false,"provenance_url":"https://benchlm.ai/best/open-source","label":"REPORTED"},
+                {"id":"ergo-20261221","model":"Amazon Ergo","board":"benchlm-open-weight","metric":"overall","value":79.0,"evidence_status":"Estimated","range_low":60.72,"range_high":79.90,"as_of":"2026-12-21","sweep_id":"TEST","churn_flag":false,"provenance_url":"https://benchlm.ai/best/open-source","label":"REPORTED"}]' \
+  "$CANON" > "$TMP/t20.json"
+rc=$(run "$TMP/t20.json" "$TMP/t20"); check T20-midseries-undeclared-churn 1 "$rc" "undeclared churn on benchlm-open-weight: DeepSeek" "$TMP/t20"
+
+# T21 churn_flag typed as a string is not a declaration
+jq '.rows[0].churn_flag="true"' "$CANON" > "$TMP/t21.json"
+rc=$(run "$TMP/t21.json" "$TMP/t21"); check T21-churn-flag-string 1 "$rc" "non-boolean churn_flag" "$TMP/t21"
+
 printf '\n%s\n' "-----------------------------------------"
 printf 'RESULT %d passed, %d failed, %d total\n' "$pass" "$fail" "$((pass+fail))"
 rm -rf "$TMP"

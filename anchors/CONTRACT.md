@@ -94,3 +94,27 @@ not admitted**. Refresh trigger: vendor primary or Hub repo appears.
 `Supported` means a primary source states it. `Estimated` means the board itself flags it as an
 estimate. `Reported` means a third party said it and no estate run backs it. Nothing in this
 repository may be labelled `MEASURED` unless weights were executed here.
+
+## Independent re-read of the two boards (2026-12-26, Edge headless, private profile)
+
+The numbers above were re-read from the boards themselves, not from a secondary summary: Microsoft
+Edge 159.0.4402.78 in `--headless=new` with a **private** `--user-data-dir` (the live profile is held
+by the running browser and refuses a second attach), `--virtual-time-budget=15000`, DOM dumped to disk.
+
+| page | DOM bytes | elapsed | tokens present |
+| --- | --- | --- | --- |
+| `benchlm.ai/frontier-ai-models` | 197,848 | 11.4 s | `GPT-6.3` x22, `Astra` x38, `95.2` x9, `Fable` x12, `92.8` x3 |
+| `benchlm.ai/best/open-source` | 548,806 | 30.0 s | `DeepSeek` x122, `78.8` x20, `Kimi` x36, `70.1` x7 |
+| `lmarena.ai/leaderboard` | 46,393 | 60.6 s | **none of the expected tokens** |
+
+What that buys and what it does not:
+
+- The `benchlm-frontier` and `benchlm-open-weight` seats are **browser-corroborated**: an independent
+  fetch of the primary page carries the model names and the exact values.
+- The `lmarena-agent` seat is **not** corroborated by this method. The page returns a 46 KB shell with
+  no leader text in the static DOM, which is what a client-rendered leaderboard looks like. The 1,448
+  elo figure therefore rests on the retrieval rail alone and stays `Reported`. That is a weaker class of
+  evidence than the other two seats, and D1 depends on it, so it is recorded here rather than smoothed
+  over. A future sweep must either render the page (interactive session) or state the seat as unverified.
+- A successful static fetch is not a successful measurement: 46 KB of shell is a *pass* for transport
+  and a *fail* for content, and only the token check separates the two.
