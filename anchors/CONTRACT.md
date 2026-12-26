@@ -9,12 +9,14 @@ Nothing in this contract asserts that any model was executed. Third-party board 
 
 ## D1. The #1 seat is a DUAL ANCHOR
 
-Two boards, two seats, no single "world #1" row:
+Three boards, three seats, no single "world #1" row. The open-weight seat is the leader of the
+two-row series in D2, so it appears here once, as a seat, and never as a "best model" claim:
 
 | board | current #1 | value | as_of |
 | --- | --- | --- | --- |
 | `benchlm-frontier` | GPT-6.3 Astra | 95.2 (90.5-99.9) | 2026-12-25 |
 | `lmarena-agent` | Claude Fable 5.2 | 1448 elo | 2026-12-21 |
+| `benchlm-open-weight` | DeepSeek V4.1 Flash 1214 | 78.8 (69.88-87.80) | 2026-12-25 |
 
 A single-row "world #1" claim is only allowed when both boards agree, or when their intervals
 do not overlap. They currently disagree, so **no single-row claim is admissible**.

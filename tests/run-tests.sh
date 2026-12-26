@@ -73,6 +73,30 @@ rc=$(run "$TMP/t11.json" "$TMP/t11"); check T11-invalid-json 1 "$rc" "not valid 
 jq '.rows[1].id=.rows[0].id' "$CANON" > "$TMP/t12.json"
 rc=$(run "$TMP/t12.json" "$TMP/t12"); check T12-duplicate-ids 1 "$rc" "duplicate row ids" "$TMP/t12"
 
+# T13 doc-code parity: the seats CONTRACT.md prints must be the seats the fixture computes.
+# Documentation is part of the proof; a table that drifts from the data is a claim, not a record.
+jq -r '.rows | group_by(.board) | .[] | (map(.as_of) | max) as $d | (map(select(.as_of == $d)) | max_by(.value)) | "\(.board)\t\(.model)"' "$CANON" > "$TMP/seats.tsv"
+parity_bad=""; parity_n=0
+while IFS=$'\t' read -r board model; do
+  [ -z "${board:-}" ] && continue
+  parity_n=$((parity_n+1))
+  grep -qF "\`$board\` | $model" anchors/CONTRACT.md || parity_bad="$parity_bad $board=$model"
+done < "$TMP/seats.tsv"
+if [ "$parity_n" -eq 0 ]; then
+  printf 'FAIL %-34s no seats computed from fixture\n' T13-contract-parity; fail=$((fail+1))
+elif [ -z "$parity_bad" ]; then
+  printf 'PASS %-34s %s seats match CONTRACT.md\n' T13-contract-parity "$parity_n"; pass=$((pass+1))
+else
+  printf 'FAIL %-34s CONTRACT.md disagrees with fixture:%s\n' T13-contract-parity "$parity_bad"; fail=$((fail+1))
+fi
+
+# T14 the contract must forbid a single-row world #1 and must not contain a MEASURED claim
+if grep -q 'no single-row' anchors/CONTRACT.md && ! grep -qE '\| .* \| MEASURED \|' anchors/CONTRACT.md; then
+  printf 'PASS %-34s dual-anchor rule present, no MEASURED claim in the table\n' T14-contract-guards; pass=$((pass+1))
+else
+  printf 'FAIL %-34s dual-anchor rule missing or a MEASURED row claims third-party data\n' T14-contract-guards; fail=$((fail+1))
+fi
+
 printf '\n%s\n' "-----------------------------------------"
 printf 'RESULT %d passed, %d failed, %d total\n' "$pass" "$fail" "$((pass+fail))"
 rm -rf "$TMP"
