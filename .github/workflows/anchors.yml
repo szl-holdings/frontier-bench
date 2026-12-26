@@ -1,0 +1,58 @@
+name: anchors
+
+on:
+  push:
+    branches: ["**"]
+    paths:
+      - "anchors/**"
+      - "scripts/validate-anchors.sh"
+      - "tests/run-tests.sh"
+      - ".github/workflows/anchors.yml"
+  pull_request:
+    paths:
+      - "anchors/**"
+      - "scripts/validate-anchors.sh"
+      - "tests/run-tests.sh"
+      - ".github/workflows/anchors.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  contract:
+    name: Anchor Contract v1
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: jq version
+        run: jq --version
+
+      - name: Self-test the validator (23 cases)
+        run: bash tests/run-tests.sh
+
+      - name: Validate the committed anchor fixture
+        id: validate
+        run: |
+          set +e
+          bash scripts/validate-anchors.sh anchors/frontier-anchors.v1.json | tee /tmp/verdict.txt
+          rc=${PIPESTATUS[0]}
+          echo "rc=$rc" >> "$GITHUB_OUTPUT"
+          case "$rc" in
+            0) echo "::notice title=Anchors admissible::exit 0, no drift, churn declared";;
+            2) echo "::warning title=Re-anchor required::same-model drift exceeded 5.00, see job log";;
+            *) echo "::error title=Anchors rejected::exit $rc, see job log"; exit 1;;
+          esac
+          exit 0
+
+      - name: Summary
+        if: always()
+        run: |
+          {
+            echo "### Anchor Contract v1"
+            echo ""
+            echo '```'
+            cat /tmp/verdict.txt 2>/dev/null || echo "validator produced no output"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"

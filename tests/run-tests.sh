@@ -1,0 +1,79 @@
+#!/usr/bin/env bash
+# Anchor Contract v1 test suite. Dependency-free: bash + jq.
+# Usage: tests/run-tests.sh    exit 0 = all pass, 1 = at least one failure
+set -uo pipefail
+cd "$(dirname "$0")/.." || exit 1
+V="scripts/validate-anchors.sh"
+CANON="anchors/frontier-anchors.v1.json"
+TMP=".test-tmp"; rm -rf "$TMP"; mkdir -p "$TMP"
+
+
+pass=0; fail=0
+check(){ # check <name> <expected_rc> <actual_rc> <must_contain> <output_file>
+  local name="$1" want="$2" got="$3" needle="$4" out="$5"
+  if [ "$want" = "$got" ] && grep -qF -- "$needle" "$out"; then
+    printf 'PASS %-34s rc=%s and contains %s\n' "$name" "$got" "$needle"; pass=$((pass+1))
+  else
+    printf 'FAIL %-34s rc=%s (want %s) needle=%s\n' "$name" "$got" "$want" "$needle"
+    sed 's/^/     | /' "$out"; fail=$((fail+1))
+  fi
+}
+run(){ bash "$V" "$1" > "$2" 2>&1; echo $?; }
+
+[ -f "$CANON" ] || { echo "FAIL canonical fixture missing: $CANON"; exit 1; }
+jq -e . "$CANON" >/dev/null || { echo "FAIL canonical fixture is not valid JSON"; exit 1; }
+
+# T1 canonical baseline: every check passes, admissible
+rc=$(run "$CANON" "$TMP/t1"); check T1-canonical-admissible 0 "$rc" "VERDICT ADMISSIBLE" "$TMP/t1"
+
+# T2 required-key enforcement, one row at a time for every key in D3
+for key in model board metric value evidence_status range_low range_high as_of sweep_id churn_flag provenance_url label; do
+  jq --arg k "$key" 'del(.rows[0][$k])' "$CANON" > "$TMP/missing_$key.json"
+  rc=$(run "$TMP/missing_$key.json" "$TMP/t2_$key")
+  check "T2-missing-$key" 1 "$rc" "VERDICT REJECTED" "$TMP/t2_$key"
+done
+
+# T3 value outside its own published range
+jq '.rows[0].value=120' "$CANON" > "$TMP/t3.json"
+rc=$(run "$TMP/t3.json" "$TMP/t3"); check T3-value-outside-range 1 "$rc" "value outside its own range" "$TMP/t3"
+
+# T4 same-model drift beyond 5.00 fires a re-anchor recommendation (DeepSeek +6.2)
+jq '.rows |= map(if .id=="deepseek-20261225" then .value=85.0 else . end)' "$CANON" > "$TMP/t4.json"
+rc=$(run "$TMP/t4.json" "$TMP/t4"); check T4-drift-6.2-reanchor 2 "$rc" "RE-ANCHOR RECOMMENDATION REQUIRED" "$TMP/t4"
+
+# T5 boundary: exactly 5.00 drift must NOT fire (rule is strictly greater than 5)
+jq '.rows |= map(if .id=="deepseek-20261225" then .value=83.8 else . end)' "$CANON" > "$TMP/t5.json"
+rc=$(run "$TMP/t5.json" "$TMP/t5"); check T5-drift-5.00-boundary 0 "$rc" "delta=5.00 within 5.00" "$TMP/t5"
+
+# T6 undeclared churn: #1 seat changes hands with churn_flag:false
+jq '.rows |= map(if .id=="ergo-20261225" then (.value=79.5 | .churn_flag=false) else . end)' "$CANON" > "$TMP/t6.json"
+rc=$(run "$TMP/t6.json" "$TMP/t6"); check T6-undeclared-churn 1 "$rc" "undeclared churn on benchlm-open-weight" "$TMP/t6"
+
+# T7 declared churn is admissible (same churn, flag flipped to true)
+jq '.rows |= map(if .id=="ergo-20261225" then .value=79.5 else . end)' "$CANON" > "$TMP/t7.json"
+rc=$(run "$TMP/t7.json" "$TMP/t7"); check T7-declared-churn-admissible 0 "$rc" "churn declared on benchlm-open-weight" "$TMP/t7"
+
+# T8 evidence vocabulary: a third-party number may never be labelled MEASURED-by-default junk
+jq '.rows[0].label="GUESSED"' "$CANON" > "$TMP/t8.json"
+rc=$(run "$TMP/t8.json" "$TMP/t8"); check T8-bad-label 1 "$rc" "bad label" "$TMP/t8"
+
+# T9 non-https provenance is refused
+jq '.rows[0].provenance_url="http://benchlm.ai/frontier-ai-models"' "$CANON" > "$TMP/t9.json"
+rc=$(run "$TMP/t9.json" "$TMP/t9"); check T9-http-provenance 1 "$rc" "without https provenance" "$TMP/t9"
+
+# T10 non-ISO as_of is refused
+jq '.rows[0].as_of="Dec 25 2026"' "$CANON" > "$TMP/t10.json"
+rc=$(run "$TMP/t10.json" "$TMP/t10"); check T10-non-iso-asof 1 "$rc" "non-ISO as_of" "$TMP/t10"
+
+# T11 invalid JSON is refused, not crashed
+printf '{ this is not json' > "$TMP/t11.json"
+rc=$(run "$TMP/t11.json" "$TMP/t11"); check T11-invalid-json 1 "$rc" "not valid JSON" "$TMP/t11"
+
+# T12 duplicate row ids are refused
+jq '.rows[1].id=.rows[0].id' "$CANON" > "$TMP/t12.json"
+rc=$(run "$TMP/t12.json" "$TMP/t12"); check T12-duplicate-ids 1 "$rc" "duplicate row ids" "$TMP/t12"
+
+printf '\n%s\n' "-----------------------------------------"
+printf 'RESULT %d passed, %d failed, %d total\n' "$pass" "$fail" "$((pass+fail))"
+rm -rf "$TMP"
+[ "$fail" -eq 0 ] && { echo "SUITE PASS"; exit 0; } || { echo "SUITE FAIL"; exit 1; }
