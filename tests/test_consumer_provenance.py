@@ -120,6 +120,43 @@ class APIConsumerTests(unittest.TestCase):
         self.assertEqual("UNAVAILABLE", self.api.results()["state"])
 
 
+    def assert_unavailable_bytes(self, payload):
+        self.path.write_bytes(payload)
+        response = self.api.results()
+        self.assertEqual("UNAVAILABLE", response["state"])
+        self.assertEqual("UNVERIFIED", response["authenticity"])
+        self.assertFalse(response["results_are_measured_only"])
+        self.assertEqual(0, response["count"])
+        self.assertEqual([], response["results"])
+        self.assertIsNone(response["generated_at"])
+        json.dumps(response, allow_nan=False, ensure_ascii=False).encode("utf-8")
+
+    def test_json_is_unambiguous_and_serializable(self):
+        template = json.dumps({"generated_at": "2000-01-01T00:00:00Z",
+                               "count": 1, "results": [receipt()]})
+        for payload in (
+            template.replace('"score": 1', '"score": NaN'),
+            template.replace('"score": 1', '"score": Infinity'),
+            template.replace('"score": 1', '"score": 1e999'),
+            template.replace('"score": 1', r'"score": "\ud800"'),
+            template.replace('"score": 1', r'"\ud800": 1'),
+            template.replace('"count": 1', '"count": 0, "count": 1'),
+            template.replace('"score": 1', '"score": 0, "score": 1'),
+        ):
+            with self.subTest(payload=payload):
+                self.assert_unavailable_bytes(payload.encode("utf-8"))
+
+    def test_excessive_result_file_is_unavailable(self):
+        valid = b'{"generated_at":"2000-01-01T00:00:00Z","count":0,"results":[]}'
+        self.assert_unavailable_bytes(valid + b" " * 4194304)
+
+    def test_excessive_nesting_is_unavailable(self):
+        template = json.dumps({"generated_at": "2000-01-01T00:00:00Z",
+                               "count": 1, "results": [receipt()]})
+        self.assert_unavailable_bytes(template.replace('"score": 1',
+            '"score": ' + '[' * 40 + '0' + ']' * 40).encode("utf-8"))
+
+
 class BrowserConsumerTests(unittest.TestCase):
     def test_merged_output_and_forged_flags_never_become_verified(self):
         with tempfile.TemporaryDirectory() as raw:

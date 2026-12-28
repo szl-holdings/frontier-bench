@@ -27,7 +27,8 @@ Runs on owned hardware (the RTX 4000 Ada bench node). No third-party hosting tie
    curl http://127.0.0.1:7861/healthz
    curl http://127.0.0.1:7861/api/results
 
-   Expect state EMPTY_HONEST until the first MEASURED receipt lands. That is correct behavior, not an error.
+   Expect `EMPTY_HONEST` for a valid dataset with no engine rows and `UNVERIFIED` for
+   a valid nonempty dataset. `UNAVAILABLE` means results could not be loaded.
 
 ## Updating data
 
@@ -35,6 +36,9 @@ After new receipts arrive: re-run step 1, then `docker compose -f deploy/docker-
 
 ## Honesty contract
 
-- /api/results serves only rows exported from hash-chain-verified MEASURED receipts.
+- The generic Compose API serves engine assertions with `UNVERIFIED` authenticity.
+  Receipt hash-chain checks during export do not authenticate admission at this API.
+  It rejects malformed or ambiguous JSON, including non-finite numbers, invalid UTF-8
+  strings, oversized files (above 4 MiB), and excessive nesting or structure size.
 - In the controller deployment, missing or unreadable data fails admission. EMPTY_HONEST
   is reserved for a validated dataset containing zero measured rows.
